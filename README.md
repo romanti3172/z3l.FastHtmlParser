@@ -458,8 +458,10 @@ Install commands and first steps for each: https://fasthtmlparser.com/docs#langu
 
 ## License
 
-Free for individuals and organizations with annual revenue **below USD 1,000,000** and
-**fewer than 100** employees, including commercial use. Organizations with annual revenue of
-USD 1,000,000 or more, or with 100 or more employees, need a commercial license: a **one-time payment of USD 1,000** per organization, perpetual, all versions.
-The same license covers every z3l library, z3l.Scraper included: you pay once.
-See [LICENSE.md](LICENSE.md) for the full terms and [pricing](https://fasthtmlparser.com/#pricing) to buy a commercial license.
+Free for individuals and for companies with **fewer than 100** people and annual revenue under
+about **USD 1 million**, including commercial use: the
+[PolyForm Small Business License 1.0.0](https://polyformproject.org/licenses/small-business/1.0.0)
+(SPDX `PolyForm-Small-Business-1.0.0`) with extra permissions for individuals, see [LICENSE.md](LICENSE.md).
+Larger companies need a [commercial license](COMMERCIAL-LICENSE.md): a **one-time payment of USD 1,000**
+per organization, perpetual, all versions, every z3l library (z3l.Scraper included).
+Paid by invoice through Payoneer, bank transfer or card: see [pricing](https://fasthtmlparser.com/#pricing).

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.0 (2026-12-06)
+
+### Changed
+
+- License: the free part is now the standard PolyForm Small Business License 1.0.0
+  (SPDX `PolyForm-Small-Business-1.0.0`): free for companies with fewer than 100 people and under about
+  USD 1 million revenue, including commercial use, with extra permissions for individuals and 30 days for a company
+  that grows past the limits. Larger companies buy the one-time [commercial license](COMMERCIAL-LICENSE.md)
+  (USD 1,000, all z3l libraries), now paid by invoice through Payoneer. Earlier versions keep their license.
+- The packages no longer ask to accept the license on install. No changes to the code.
+
 ## 1.8.2 (2026-11-24)
 
 ### Changed
