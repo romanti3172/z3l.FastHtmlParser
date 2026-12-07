@@ -26,11 +26,10 @@
     <PackageId>z3l.FastHtmlParser.HtmlSanitizer</PackageId>
     <Title>Fast HTML Sanitizer</Title>
     <Authors>z3l</Authors>
-    <Copyright>Copyright © 2026 z3l</Copyright>
+    <Copyright>Copyright © 2026 Roman Timofeev (z3l)</Copyright>
     <Description>Fast HTML sanitizer for .NET 9/10/11 against XSS, built on z3l.FastHtmlParser: keeps only the allowed tags, attributes, URL schemes and CSS properties of untrusted HTML (comments, posts, e-mails, scraped pages) and writes the result anew, with every text and attribute escaped and every element closed. No AngleSharp dependency; linear time on any markup.</Description>
     <PackageTags>html-sanitizer;htmlsanitizer;sanitizer;sanitize;sanitize-html;xss;xss-protection;anti-xss;security;html;html-cleaner;allowlist;whitelist;css;user-generated-content;fast;dotnet;csharp;net9;net10;net11;aot;fasthtmlparser;htmlsanitizer-alternative</PackageTags>
     <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
-    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <PackageProjectUrl>https://htmlsanitizer.fasthtmlparser.com/</PackageProjectUrl>

@@ -26,11 +26,10 @@
     <PackageId>z3l.FastHtmlParser.Readability</PackageId>
     <Title>Fast Readability: article extraction</Title>
     <Authors>z3l</Authors>
-    <Copyright>Copyright © 2026 z3l</Copyright>
+    <Copyright>Copyright © 2026 Roman Timofeev (z3l)</Copyright>
     <Description>Fast main-content extraction for .NET 9/10/11 by the method of Mozilla Readability (the reader view of Firefox), built on z3l.FastHtmlParser: the article of a page without menus, sidebars, comments, ads and footers, as clean HTML, Markdown or text, with its title, author, date, excerpt, site name and image (JSON-LD, Open Graph, Twitter, Dublin Core). The content is sanitized. Checked against the 130 test pages of Mozilla Readability.</Description>
     <PackageTags>readability;article-extraction;article-extractor;content-extraction;main-content;boilerplate-removal;reader-mode;reader-view;html;metadata;open-graph;json-ld;markdown;llm;rag;scraping;web-scraping;crawler;fast;dotnet;csharp;net9;net10;net11;aot;fasthtmlparser;smartreader-alternative</PackageTags>
     <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
-    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <PackageProjectUrl>https://readability.fasthtmlparser.com/</PackageProjectUrl>
