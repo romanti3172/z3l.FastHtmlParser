@@ -126,8 +126,10 @@ internal sealed partial class ArticleExtractor
 
     /// <summary>
     /// The metadata of the first item of an article type in the JSON-LD of the page. The blocks are read by
-    /// <see cref="JsonLdReader"/>: arrays and "@graph" opened, broken blocks put right where it can be done,
-    /// {"@id"} references to the author, the publisher and the image followed.
+    /// <see cref="JsonLdReader"/> (arrays and "@graph" opened, broken blocks put right where it can be done); the
+    /// fields are taken as Readability takes them. {"@id"} references are not followed on purpose: on real pages the
+    /// publisher they lead to is the company rather than the site, and the "primaryimage" may be any picture of the
+    /// text, while og:site_name and og:image, which come next, are what the site meant.
     /// </summary>
     private ArticleMetadata ReadJsonLd()
     {
@@ -135,7 +137,7 @@ internal sealed partial class ArticleExtractor
         {
             foreach (var type in item.Types)
             {
-                if (IsArticleType(type)) return ReadArticle(item);
+                if (IsArticleType(type)) return ReadArticle(item.Value);
             }
         }
         return default;
@@ -157,14 +159,13 @@ internal sealed partial class ArticleExtractor
         "LiveBlogPosting", "DiscussionForumPosting", "TechArticle", "APIReference", "Recipe", "HowTo",
     };
 
-    private ArticleMetadata ReadArticle(StructuredItem article)
+    private ArticleMetadata ReadArticle(JsonElement article)
     {
         var metadata = new ArticleMetadata();
-        var value = article.Value;
 
         // strings as written: entities are decoded once, by Tidy, as for the meta tags
-        string? name = String(value, "name");
-        string? headline = String(value, "headline");
+        string? name = String(article, "name");
+        string? headline = String(article, "headline");
         if (name != null && headline != null && name != headline)
         {
             // both: the name, unless only the headline is like the title of the page
@@ -178,54 +179,67 @@ internal sealed partial class ArticleExtractor
             metadata.Title = headline ?? name;
         }
 
-        var names = new List<string>();
-        foreach (var (text, item) in Values(article, "author"))
+        if (article.TryGetProperty("author", out var author))
         {
-            if ((text ?? (item == null ? null : String(item.Value, "name"))) is { } one && !string.IsNullOrWhiteSpace(one)) names.Add(one.Trim());
+            metadata.Byline = Names(author);
         }
-        metadata.Byline = names.Count > 0 ? string.Join(", ", names) : null;
 
-        metadata.Excerpt = String(value, "description");
-        foreach (var (_, item) in Values(article, "publisher"))
+        metadata.Excerpt = String(article, "description");
+        if (article.TryGetProperty("publisher", out var publisher) && publisher.ValueKind == JsonValueKind.Object)
         {
-            if (item != null) { metadata.SiteName = String(item.Value, "name"); break; }
+            metadata.SiteName = String(publisher, "name");
         }
-        metadata.PublishedTime = String(value, "datePublished");
-        foreach (var (text, item) in Values(article, "image"))
-        {
-            string? url = text ?? (item == null ? null : String(item.Value, "url") ?? String(item.Value, "contentUrl"));
-            if (!string.IsNullOrWhiteSpace(url)) { metadata.Image = url; break; }
-        }
+        metadata.PublishedTime = String(article, "datePublished");
+        if (article.TryGetProperty("image", out var image)) metadata.Image = ImageUrl(image);
         return metadata;
-    }
-
-    /// <summary>
-    /// The values of a property in order, one or those of an array: a string as it is, or an item with a
-    /// {"@id"} reference followed to the item it names.
-    /// </summary>
-    private static IEnumerable<(string? Text, StructuredItem? Item)> Values(StructuredItem item, string property)
-    {
-        if (!item.Value.TryGetProperty(property, out var value)) yield break;
-        var items = item.GetItems(property); // the objects of the value, in the same order
-        int next = 0;
-        if (value.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var element in value.EnumerateArray())
-            {
-                if (element.ValueKind == JsonValueKind.String) yield return (element.GetString(), null);
-                else if (element.ValueKind == JsonValueKind.Object) yield return (null, items[next++]);
-            }
-        }
-        else if (value.ValueKind == JsonValueKind.String) yield return (value.GetString(), null);
-        else if (value.ValueKind == JsonValueKind.Object) yield return (null, items[0]);
     }
 
     private static string? String(JsonElement element, string property)
     {
-        return element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
+        return element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
             && value.GetString() is { } text && !string.IsNullOrWhiteSpace(text)
             ? text.Trim()
             : null;
+    }
+
+    /// <summary>"name" of an object, the names of an array of them joined with ", ", or a plain string.</summary>
+    private static string? Names(JsonElement author)
+    {
+        switch (author.ValueKind)
+        {
+            case JsonValueKind.String:
+                return author.GetString();
+            case JsonValueKind.Object:
+                return String(author, "name");
+            case JsonValueKind.Array:
+                var names = new List<string>();
+                foreach (var item in author.EnumerateArray())
+                {
+                    if (Names(item) is { Length: > 0 } one) names.Add(one.Trim());
+                }
+                return names.Count > 0 ? string.Join(", ", names) : null;
+            default:
+                return null;
+        }
+    }
+
+    private static string? ImageUrl(JsonElement image)
+    {
+        switch (image.ValueKind)
+        {
+            case JsonValueKind.String:
+                return image.GetString();
+            case JsonValueKind.Object:
+                return String(image, "url") ?? String(image, "contentUrl");
+            case JsonValueKind.Array:
+                foreach (var item in image.EnumerateArray())
+                {
+                    if (ImageUrl(item) is { Length: > 0 } url) return url;
+                }
+                return null;
+            default:
+                return null;
+        }
     }
 
     // ----- the title -----

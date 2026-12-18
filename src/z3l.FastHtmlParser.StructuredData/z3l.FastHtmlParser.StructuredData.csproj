@@ -43,9 +43,10 @@
 
     <!--
       As in the parser: "dotnet pack" compares the public API with the last released package (downloaded from
-      nuget.org) and fails on a breaking change. Not released yet: after the first release set the baseline to it.
+      nuget.org) and fails on a breaking change. After each release set the baseline to the version just released.
     -->
     <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>1.9.1</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true' or '$(TF_BUILD)' == 'true'">

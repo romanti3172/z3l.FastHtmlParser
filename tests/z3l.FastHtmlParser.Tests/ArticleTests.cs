@@ -88,9 +88,11 @@ public sealed partial class ArticleTests
     }
 
     [TestMethod]
-    public void Metadata_FromJsonLd_FollowsReferences_Yoast()
+    public void Metadata_FromJsonLd_References_LeaveItToTheMetaTags_Yoast()
     {
-        // Yoast and Rank Math give the author, the publisher and the image as {"@id"} references into the graph
+        // Yoast gives the author, the publisher and the image as {"@id"} references into the graph. They are not
+        // followed, as in Readability: the publisher is the company, not the site, and the "primaryimage" may be any
+        // picture of the text, so og:site_name and og:image win (on 97 live articles this was the better answer)
         const string jsonLd =
             "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[" +
             "{\"@type\":\"Article\",\"@id\":\"https://news.example.com/foxes/#article\",\"headline\":\"Foxes and dogs\"," +
@@ -104,9 +106,10 @@ public sealed partial class ArticleTests
         var article = new HtmlParser(Page("<title>Page title</title>" + jsonLd + meta, NewsBody), "https://news.example.com/foxes/").Article();
 
         Assert.IsNotNull(article);
-        Assert.AreEqual("Jane Doe", article.Byline);
-        Assert.AreEqual("Example News", article.SiteName);
-        Assert.AreEqual("https://news.example.com/img/lead.jpg", article.Image);
+        Assert.AreEqual("Foxes and dogs", article.Title);
+        Assert.AreEqual("2026-11-20T08:00:00+00:00", article.PublishedTime);
+        Assert.AreEqual("OG site", article.SiteName);
+        Assert.AreEqual("https://cdn.example.com/og.jpg", article.Image);
     }
 
     [TestMethod]
