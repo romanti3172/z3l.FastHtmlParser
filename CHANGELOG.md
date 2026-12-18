@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.9.2 (2026-12-18)
+
+### Changed
+
+- `Article()` reads the JSON-LD of a page with the reader of `JsonLd()`: blocks that are not quite JSON (raw line
+  breaks in strings, trailing semicolons, several objects in a block, a block escaped as HTML) now give their
+  metadata instead of being skipped for the meta tags. The fields are taken as before; `{"@id"}` references are not
+  followed, as in Readability: on 97 live articles the publisher they lead to was the company rather than the site and
+  the "primaryimage" not always the lead picture, while `og:site_name` and `og:image` were right. The 130 test pages
+  of Mozilla Readability and those 97 articles give the same metadata as 1.9.1.
+
+### Fixed
+
+- `StructuredItem.GetUrl` / `GetUrls` of a reference (`"image":{"@id":"#primaryimage"}`) gave the id itself; now the
+  address of the item it names, and the id only when no item on the page has it.
+
 ## 1.9.1 (2026-12-18)
 
 ### Added

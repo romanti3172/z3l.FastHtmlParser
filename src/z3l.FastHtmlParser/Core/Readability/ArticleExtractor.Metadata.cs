@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using z3l.FastHtmlParser.Core.JsonLd;
 using z3l.FastHtmlParser.Core.XPath;
 
 namespace z3l.FastHtmlParser.Core.Readability;
@@ -123,87 +124,30 @@ internal sealed partial class ArticleExtractor
 
     // ----- JSON-LD -----
 
+    /// <summary>
+    /// The metadata of the first item of an article type in the JSON-LD of the page. The blocks are read by
+    /// <see cref="JsonLdReader"/> (arrays and "@graph" opened, broken blocks put right where it can be done); the
+    /// fields are taken as Readability takes them. {"@id"} references are not followed on purpose: on real pages the
+    /// publisher they lead to is the company rather than the site, and the "primaryimage" may be any picture of the
+    /// text, while og:site_name and og:image, which come next, are what the site meant.
+    /// </summary>
     private ArticleMetadata ReadJsonLd()
     {
-        var source = _document.Source;
-        for (int i = 0; i < _count; i++)
+        foreach (var item in JsonLdReader.Read(_document).Items)
         {
-            ref readonly var node = ref _data.Node(i);
-            if (node.Key != (int)HtmlTag.Script || node.InnerStart <= 0 || node.InnerEnd < node.InnerStart) continue;
-            if (!string.Equals(_data[i].AttributeByName("type").Trim(), "application/ld+json", StringComparison.OrdinalIgnoreCase)) continue;
-
-            var json = source.Slice(node.InnerStart, node.InnerEnd - node.InnerStart + 1).Trim();
-            if (json.StartsWith("<![CDATA[")) json = json.Slice(9);
-            if (json.EndsWith("]]>")) json = json.Slice(0, json.Length - 3);
-
-            try
+            foreach (var type in item.Types)
             {
-                using var document = JsonDocument.Parse(json.ToString(), new JsonDocumentOptions
-                {
-                    AllowTrailingCommas = true,
-                    CommentHandling = JsonCommentHandling.Skip,
-                    MaxDepth = 64,
-                });
-                if (FindArticle(document.RootElement, depth: 0) is { } article)
-                {
-                    return ReadArticle(article);
-                }
-            }
-            catch (JsonException)
-            {
-                // a broken block: the next one, or the meta tags
+                if (IsArticleType(type)) return ReadArticle(item.Value);
             }
         }
         return default;
-    }
-
-    /// <summary>An object of an article type: the root, an item of a root array, or an item of "@graph".</summary>
-    private static JsonElement? FindArticle(JsonElement element, int depth)
-    {
-        if (depth > 3) return null;
-
-        if (element.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in element.EnumerateArray())
-            {
-                if (FindArticle(item, depth + 1) is { } found) return found;
-            }
-            return null;
-        }
-        if (element.ValueKind != JsonValueKind.Object) return null;
-
-        if (IsArticleType(element)) return element;
-
-        if (element.TryGetProperty("@graph", out var graph) && graph.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in graph.EnumerateArray())
-            {
-                if (item.ValueKind == JsonValueKind.Object && IsArticleType(item)) return item;
-            }
-        }
-        return null;
-    }
-
-    private static bool IsArticleType(JsonElement element)
-    {
-        if (!element.TryGetProperty("@type", out var type)) return false;
-
-        if (type.ValueKind == JsonValueKind.String) return IsArticleType(type.GetString());
-        if (type.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in type.EnumerateArray())
-            {
-                if (item.ValueKind == JsonValueKind.String && IsArticleType(item.GetString())) return true;
-            }
-        }
-        return false;
     }
 
     private static bool IsArticleType(string? type)
     {
         if (string.IsNullOrEmpty(type)) return false;
         int slash = type.LastIndexOf('/');
-        if (slash >= 0) type = type.Substring(slash + 1); // "http://schema.org/NewsArticle"
+        if (slash >= 0) type = type.Substring(slash + 1); // "http://example.org/vocab/NewsArticle"
         return ArticleTypes.Contains(type);
     }
 
@@ -219,6 +163,7 @@ internal sealed partial class ArticleExtractor
     {
         var metadata = new ArticleMetadata();
 
+        // strings as written: entities are decoded once, by Tidy, as for the meta tags
         string? name = String(article, "name");
         string? headline = String(article, "headline");
         if (name != null && headline != null && name != headline)

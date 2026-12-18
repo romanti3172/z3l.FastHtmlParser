@@ -174,6 +174,22 @@ public sealed class JsonLdTests
     }
 
     [TestMethod]
+    public void GetUrl_OfAReference_IsTheAddressOfTheItem()
+    {
+        var data = Read(Page("""
+            {"@context":"https://schema.org","@graph":[
+             {"@type":"Article","@id":"https://example.com/p/#article","image":{"@id":"https://example.com/p/#primaryimage"},"thumbnailUrl":"https://example.com/t.jpg"},
+             {"@type":"ImageObject","@id":"https://example.com/p/#primaryimage","url":"https://example.com/photo.jpg","contentUrl":"https://example.com/photo.jpg"}]}
+            """));
+
+        var article = data.Find("Article")!;
+        Assert.AreEqual("https://example.com/photo.jpg", article.GetUrl("image"));
+        CollectionAssert.AreEqual(new[] { "https://example.com/photo.jpg" }, article.GetUrls("image").ToArray());
+        // an id that is nowhere on the page: the id itself, as before
+        Assert.AreEqual("https://example.com/#none", Read(Page("""{"@type":"Article","image":{"@id":"https://example.com/#none"}}""")).Items[0].GetUrl("image"));
+    }
+
+    [TestMethod]
     public void BlocksOfThePage_InOrder_WithPositions()
     {
         const string first = """<script type="application/ld+json">{"@type":"Organization","name":"A"}</script>""";
