@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `Article()` reads the JSON-LD of a page with the reader of `JsonLd()`: an author, a publisher or an image given as
+  an `{"@id"}` reference into the graph (as Yoast and Rank Math write them) is now followed, and blocks that are not
+  quite JSON (raw line breaks in strings, trailing semicolons, several objects in a block) are read instead of being
+  skipped for the meta tags. The 130 test pages of Mozilla Readability give the same metadata as before.
+
+### Fixed
+
+- `StructuredItem.GetUrl` / `GetUrls` of a reference (`"image":{"@id":"#primaryimage"}`) gave the id itself; now the
+  address of the item it names, and the id only when no item on the page has it.
+
 ## 1.9.1 (2026-12-18)
 
 ### Added

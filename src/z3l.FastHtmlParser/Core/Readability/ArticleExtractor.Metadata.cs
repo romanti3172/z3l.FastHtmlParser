@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using z3l.FastHtmlParser.Core.JsonLd;
 using z3l.FastHtmlParser.Core.XPath;
 
 namespace z3l.FastHtmlParser.Core.Readability;
@@ -123,87 +124,28 @@ internal sealed partial class ArticleExtractor
 
     // ----- JSON-LD -----
 
+    /// <summary>
+    /// The metadata of the first item of an article type in the JSON-LD of the page. The blocks are read by
+    /// <see cref="JsonLdReader"/>: arrays and "@graph" opened, broken blocks put right where it can be done,
+    /// {"@id"} references to the author, the publisher and the image followed.
+    /// </summary>
     private ArticleMetadata ReadJsonLd()
     {
-        var source = _document.Source;
-        for (int i = 0; i < _count; i++)
+        foreach (var item in JsonLdReader.Read(_document).Items)
         {
-            ref readonly var node = ref _data.Node(i);
-            if (node.Key != (int)HtmlTag.Script || node.InnerStart <= 0 || node.InnerEnd < node.InnerStart) continue;
-            if (!string.Equals(_data[i].AttributeByName("type").Trim(), "application/ld+json", StringComparison.OrdinalIgnoreCase)) continue;
-
-            var json = source.Slice(node.InnerStart, node.InnerEnd - node.InnerStart + 1).Trim();
-            if (json.StartsWith("<![CDATA[")) json = json.Slice(9);
-            if (json.EndsWith("]]>")) json = json.Slice(0, json.Length - 3);
-
-            try
+            foreach (var type in item.Types)
             {
-                using var document = JsonDocument.Parse(json.ToString(), new JsonDocumentOptions
-                {
-                    AllowTrailingCommas = true,
-                    CommentHandling = JsonCommentHandling.Skip,
-                    MaxDepth = 64,
-                });
-                if (FindArticle(document.RootElement, depth: 0) is { } article)
-                {
-                    return ReadArticle(article);
-                }
-            }
-            catch (JsonException)
-            {
-                // a broken block: the next one, or the meta tags
+                if (IsArticleType(type)) return ReadArticle(item);
             }
         }
         return default;
-    }
-
-    /// <summary>An object of an article type: the root, an item of a root array, or an item of "@graph".</summary>
-    private static JsonElement? FindArticle(JsonElement element, int depth)
-    {
-        if (depth > 3) return null;
-
-        if (element.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in element.EnumerateArray())
-            {
-                if (FindArticle(item, depth + 1) is { } found) return found;
-            }
-            return null;
-        }
-        if (element.ValueKind != JsonValueKind.Object) return null;
-
-        if (IsArticleType(element)) return element;
-
-        if (element.TryGetProperty("@graph", out var graph) && graph.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in graph.EnumerateArray())
-            {
-                if (item.ValueKind == JsonValueKind.Object && IsArticleType(item)) return item;
-            }
-        }
-        return null;
-    }
-
-    private static bool IsArticleType(JsonElement element)
-    {
-        if (!element.TryGetProperty("@type", out var type)) return false;
-
-        if (type.ValueKind == JsonValueKind.String) return IsArticleType(type.GetString());
-        if (type.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in type.EnumerateArray())
-            {
-                if (item.ValueKind == JsonValueKind.String && IsArticleType(item.GetString())) return true;
-            }
-        }
-        return false;
     }
 
     private static bool IsArticleType(string? type)
     {
         if (string.IsNullOrEmpty(type)) return false;
         int slash = type.LastIndexOf('/');
-        if (slash >= 0) type = type.Substring(slash + 1); // "http://schema.org/NewsArticle"
+        if (slash >= 0) type = type.Substring(slash + 1); // "http://example.org/vocab/NewsArticle"
         return ArticleTypes.Contains(type);
     }
 
@@ -215,12 +157,14 @@ internal sealed partial class ArticleExtractor
         "LiveBlogPosting", "DiscussionForumPosting", "TechArticle", "APIReference", "Recipe", "HowTo",
     };
 
-    private ArticleMetadata ReadArticle(JsonElement article)
+    private ArticleMetadata ReadArticle(StructuredItem article)
     {
         var metadata = new ArticleMetadata();
+        var value = article.Value;
 
-        string? name = String(article, "name");
-        string? headline = String(article, "headline");
+        // strings as written: entities are decoded once, by Tidy, as for the meta tags
+        string? name = String(value, "name");
+        string? headline = String(value, "headline");
         if (name != null && headline != null && name != headline)
         {
             // both: the name, unless only the headline is like the title of the page
@@ -234,67 +178,54 @@ internal sealed partial class ArticleExtractor
             metadata.Title = headline ?? name;
         }
 
-        if (article.TryGetProperty("author", out var author))
+        var names = new List<string>();
+        foreach (var (text, item) in Values(article, "author"))
         {
-            metadata.Byline = Names(author);
+            if ((text ?? (item == null ? null : String(item.Value, "name"))) is { } one && !string.IsNullOrWhiteSpace(one)) names.Add(one.Trim());
         }
+        metadata.Byline = names.Count > 0 ? string.Join(", ", names) : null;
 
-        metadata.Excerpt = String(article, "description");
-        if (article.TryGetProperty("publisher", out var publisher) && publisher.ValueKind == JsonValueKind.Object)
+        metadata.Excerpt = String(value, "description");
+        foreach (var (_, item) in Values(article, "publisher"))
         {
-            metadata.SiteName = String(publisher, "name");
+            if (item != null) { metadata.SiteName = String(item.Value, "name"); break; }
         }
-        metadata.PublishedTime = String(article, "datePublished");
-        if (article.TryGetProperty("image", out var image)) metadata.Image = ImageUrl(image);
+        metadata.PublishedTime = String(value, "datePublished");
+        foreach (var (text, item) in Values(article, "image"))
+        {
+            string? url = text ?? (item == null ? null : String(item.Value, "url") ?? String(item.Value, "contentUrl"));
+            if (!string.IsNullOrWhiteSpace(url)) { metadata.Image = url; break; }
+        }
         return metadata;
+    }
+
+    /// <summary>
+    /// The values of a property in order, one or those of an array: a string as it is, or an item with a
+    /// {"@id"} reference followed to the item it names.
+    /// </summary>
+    private static IEnumerable<(string? Text, StructuredItem? Item)> Values(StructuredItem item, string property)
+    {
+        if (!item.Value.TryGetProperty(property, out var value)) yield break;
+        var items = item.GetItems(property); // the objects of the value, in the same order
+        int next = 0;
+        if (value.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var element in value.EnumerateArray())
+            {
+                if (element.ValueKind == JsonValueKind.String) yield return (element.GetString(), null);
+                else if (element.ValueKind == JsonValueKind.Object) yield return (null, items[next++]);
+            }
+        }
+        else if (value.ValueKind == JsonValueKind.String) yield return (value.GetString(), null);
+        else if (value.ValueKind == JsonValueKind.Object) yield return (null, items[0]);
     }
 
     private static string? String(JsonElement element, string property)
     {
-        return element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
+        return element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
             && value.GetString() is { } text && !string.IsNullOrWhiteSpace(text)
             ? text.Trim()
             : null;
-    }
-
-    /// <summary>"name" of an object, the names of an array of them joined with ", ", or a plain string.</summary>
-    private static string? Names(JsonElement author)
-    {
-        switch (author.ValueKind)
-        {
-            case JsonValueKind.String:
-                return author.GetString();
-            case JsonValueKind.Object:
-                return String(author, "name");
-            case JsonValueKind.Array:
-                var names = new List<string>();
-                foreach (var item in author.EnumerateArray())
-                {
-                    if (Names(item) is { Length: > 0 } one) names.Add(one.Trim());
-                }
-                return names.Count > 0 ? string.Join(", ", names) : null;
-            default:
-                return null;
-        }
-    }
-
-    private static string? ImageUrl(JsonElement image)
-    {
-        switch (image.ValueKind)
-        {
-            case JsonValueKind.String:
-                return image.GetString();
-            case JsonValueKind.Object:
-                return String(image, "url") ?? String(image, "contentUrl");
-            case JsonValueKind.Array:
-                foreach (var item in image.EnumerateArray())
-                {
-                    if (ImageUrl(item) is { Length: > 0 } url) return url;
-                }
-                return null;
-            default:
-                return null;
-        }
     }
 
     // ----- the title -----

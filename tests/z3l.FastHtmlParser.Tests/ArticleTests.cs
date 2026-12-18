@@ -88,6 +88,42 @@ public sealed partial class ArticleTests
     }
 
     [TestMethod]
+    public void Metadata_FromJsonLd_FollowsReferences_Yoast()
+    {
+        // Yoast and Rank Math give the author, the publisher and the image as {"@id"} references into the graph
+        const string jsonLd =
+            "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[" +
+            "{\"@type\":\"Article\",\"@id\":\"https://news.example.com/foxes/#article\",\"headline\":\"Foxes and dogs\"," +
+            "\"author\":{\"@id\":\"https://news.example.com/#/schema/person/jane\"},\"publisher\":{\"@id\":\"https://news.example.com/#organization\"}," +
+            "\"image\":{\"@id\":\"https://news.example.com/foxes/#primaryimage\"},\"datePublished\":\"2026-11-20T08:00:00+00:00\"}," +
+            "{\"@type\":\"ImageObject\",\"@id\":\"https://news.example.com/foxes/#primaryimage\",\"url\":\"https://news.example.com/img/lead.jpg\"}," +
+            "{\"@type\":\"Organization\",\"@id\":\"https://news.example.com/#organization\",\"name\":\"Example News\"}," +
+            "{\"@type\":\"Person\",\"@id\":\"https://news.example.com/#/schema/person/jane\",\"name\":\"Jane Doe\"}]}</script>";
+        const string meta = "<meta property=\"og:site_name\" content=\"OG site\"><meta property=\"og:image\" content=\"https://cdn.example.com/og.jpg\">";
+
+        var article = new HtmlParser(Page("<title>Page title</title>" + jsonLd + meta, NewsBody), "https://news.example.com/foxes/").Article();
+
+        Assert.IsNotNull(article);
+        Assert.AreEqual("Jane Doe", article.Byline);
+        Assert.AreEqual("Example News", article.SiteName);
+        Assert.AreEqual("https://news.example.com/img/lead.jpg", article.Image);
+    }
+
+    [TestMethod]
+    public void Metadata_FromJsonLd_AsSitesWriteIt()
+    {
+        // a raw line break in a string and a trailing semicolon: not JSON, read anyway
+        const string jsonLd = "<script type=\"application/ld+json\">\n{\"@type\":\"NewsArticle\",\"headline\":\"Foxes and dogs\"," +
+            "\"description\":\"What the fox\ndid.\",\"author\":\"Jane Doe\"};\n</script>";
+
+        var article = new HtmlParser(Page("<title>Page title</title>" + jsonLd, NewsBody), "https://news.example.com/x").Article();
+
+        Assert.AreEqual("Foxes and dogs", article?.Title);
+        Assert.AreEqual("What the fox did.", article?.Excerpt);
+        Assert.AreEqual("Jane Doe", article?.Byline);
+    }
+
+    [TestMethod]
     public void Image_IsTheImage_NotItsTypeOrSize()
     {
         // og:image:type came after og:image and took its place: "image/jpeg" as the address of the image

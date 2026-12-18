@@ -277,6 +277,8 @@ public sealed class StructuredItem
 
         string? ObjectUrl(JsonElement item)
         {
+            // {"@id":"#primaryimage"}: the address of the ImageObject with that id, not the id itself
+            if (IsReference(item) && IdOf(item) is { } id && Owner?.FindById(id) is { } target) item = target.Value;
             foreach (var name in (ReadOnlySpan<string>)["url", "contentUrl", "@id"])
             {
                 if (item.TryGetProperty(name, out var inner) && Text(inner) is { } found) return found;
