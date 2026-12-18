@@ -18,6 +18,8 @@ Fast, low-allocation HTML / XML parser for scraping and data extraction on .NET 
   code blocks. 10–20x faster than ReverseMarkdown and Html2Markdown on typical pages, with 37–62x less memory.
 - **Article extraction.** `Article()` finds the main content of a page by the method of Mozilla's Readability:
   title, author, date, image and the article without menus, sidebars and comments, as clean HTML, Markdown or text.
+- **JSON-LD.** `JsonLd()` reads the schema.org structured data of a page (products, offers, breadcrumbs, articles)
+  into items with typed getters, putting right the mistakes sites make in it.
 - **HTML sanitizer.** `Sanitize()` keeps only the allowed tags, attributes, URL schemes and CSS of untrusted HTML,
   written anew so that a browser reads it as written: no scripts, event handlers or `javascript:` links.
 - **XPath 1.0.** `doc.XPath("//div[@class='card']/a")`, `doc.XPathValues("//a/@href")`, compiled and cached.
@@ -313,6 +315,45 @@ The package [z3l.FastHtmlParser.Readability](https://www.nuget.org/packages/z3l.
 library with one more class, `Readability.Parse(html, url)`, for those who look for Readability by name.
 Try it on any page: https://readability.fasthtmlparser.com
 
+## Structured data (JSON-LD)
+
+`JsonLd()` reads the `<script type="application/ld+json">` blocks of a page: the products, offers, breadcrumbs,
+articles and organizations it describes for search engines.
+
+```csharp
+var data = new HtmlParser(html, "https://shop.example.com/p/1").JsonLd();
+
+if (data.Find("Product") is { } product)             // at the top, in "@graph" or inside another item
+{
+    var offer = product.GetItem("offers");
+    Console.WriteLine($"{product.GetString("name")}: {offer?.GetDecimal("price")} {offer?.GetString("priceCurrency")}");
+    Console.WriteLine(product.GetUrl("image"));       // absolute with the page URL, from a string or an ImageObject
+}
+```
+
+- `Items` are the items at the top of the blocks (arrays and `"@graph"` opened); `Find` / `FindAll` find a type at
+  any depth, `FindById` and `GetItems` follow `{"@id"}` references.
+- The getters take the different ways sites write one thing: `1990` and `"1990"` (and `"1 990,50"`) give the same
+  `GetDecimal`, a value or an array of them, `&amp;` in strings decoded; `Value` is the `JsonElement` itself.
+- A block that is not JSON is read again with the usual mistakes put right (raw line breaks and bad escapes in
+  strings, trailing commas, comments, CDATA, several objects in one block); what still fails is in `Errors`.
+- The items have the form of JSON-LD whatever the source: microdata and Open Graph will come as calls of their own.
+
+| JSON-LD of a page: HTML → JSON of its blocks | z3l.FastHtmlParser | AngleSharp + System.Text.Json | HtmlAgilityPack + System.Text.Json |
+|---|---:|---:|---:|
+| BBC News, 384 KB | **247 μs**, 65 KB | 5,214 μs (21x), 2,979 KB (46x) | 3,055 μs (12x), 2,576 KB (39x) |
+| Nike product page, 816 KB | **417 μs**, 127 KB | 9,465 μs (23x), 5,469 KB (43x) | 6,008 μs (14x), 4,303 KB (34x) |
+| New York Times, 945 KB | **269 μs**, 51 KB | 7,198 μs (27x), 5,157 KB (100x) | 4,005 μs (15x), 1,749 KB (34x) |
+| Wikipedia, 1.0 MB | **1,196 μs**, 341 KB | 32,879 μs (27x), 11,635 KB (34x) | 59,760 μs (50x), 15,434 KB (45x) |
+| The Guardian, 1.1 MB | **359 μs**, 49 KB | 9,185 μs (26x), 9,735 KB (199x) | 4,650 μs (13x), 1,871 KB (38x) |
+
+.NET 10, Ryzen 7 3800X; `JsonLdBenchmarks` in
+[benchmarks](https://github.com/romanti3172/z3l.FastHtmlParser/tree/main/benchmarks). The others only find the blocks
+and parse them; `JsonLd()` also repairs, opens `"@graph"` and makes the items.
+
+The package [z3l.FastHtmlParser.StructuredData](https://www.nuget.org/packages/z3l.FastHtmlParser.StructuredData) is
+this library with one more class, `StructuredDataReader.JsonLd(html, url)`, for those who look for a JSON-LD reader.
+
 ## Sanitizing HTML
 
 `Sanitize()` makes untrusted HTML (comments, posts, e-mails, scraped pages) safe to put in a page.
@@ -453,7 +494,7 @@ The same parser is available in 10 languages (11 packages: Python has two):
 | C (C99, one header) | CMake `FetchContent` | [romanti3172/fasthtmlparser-c](https://github.com/romanti3172/fasthtmlparser-c) |
 
 The ports have the parser, XPath 1.0 and CSS selectors with the same API in the naming of each language;
-`Markdown()`, `Article()`, `Sanitize()` and forms are in the .NET package only for now.
+`Markdown()`, `Article()`, `Sanitize()`, `JsonLd()` and forms are in the .NET package only for now.
 Install commands and first steps for each: https://fasthtmlparser.com/docs#languages
 
 ## License
