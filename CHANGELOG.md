@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `JsonLd()`: the schema.org structured data of a page from its `<script type="application/ld+json">` blocks, as
+  `StructuredData` (`Items`, `Errors`, `Find`, `FindAll`, `FindById`) of `StructuredItem` (`Types`, `Id`, `Value`
+  and getters: `GetString`, `GetStrings`, `GetDecimal`, `GetUrl`, `GetUrls`, `GetItem`, `GetItems`). Arrays and
+  `"@graph"` are opened, `{"@id"}` references followed, types compared without the schema.org prefix, addresses made
+  absolute, HTML entities in strings decoded, prices read from numbers and strings alike. A block that is not JSON is
+  read again with the usual mistakes of sites put right (raw line breaks and bad escapes in strings, trailing commas
+  and semicolons, comments, CDATA, several objects in one block, a block escaped as HTML); what still fails is in
+  `Errors`, nothing is thrown. The item model is that of JSON-LD, so microdata and Open Graph will come later as
+  calls of their own with items of the same form.
+- Package `z3l.FastHtmlParser.StructuredData`: `StructuredDataReader.JsonLd(html, url)`.
+
 ## 1.9.0 (2026-12-06)
 
 ### Changed

@@ -1,8 +1,8 @@
 <Project>
 
   <!--
-    One version for the packages built from this folder: z3l.FastHtmlParser and its HtmlToMarkdown, HtmlSanitizer and
-    Readability packages are released together, and these three depend on z3l.FastHtmlParser of the same version.
+    One version for the packages built from this folder: z3l.FastHtmlParser and its HtmlToMarkdown, HtmlSanitizer,
+    Readability and StructuredData packages are released together, and these four depend on z3l.FastHtmlParser of the same version.
     CI takes the version from the tag (-p:Version=...), this one is for untagged builds.
   -->
   <PropertyGroup>

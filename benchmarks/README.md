@@ -135,6 +135,37 @@ BenchmarkDotNet 0.15.8, .NET 10.0.12, AMD Ryzen 7 3800X 3.90 GHz, Windows 10.
 The time of z3l.FastHtmlParser grows with the markup, that of SmartReader with the DOM it builds and changes: The
 Guardian is 1.1 MB, but mostly scripts and styles, which the parser passes over as text.
 
+## Read the JSON-LD of a page
+
+From the HTML string to the JSON of its `<script type="application/ld+json">` blocks, kept after the call:
+`new HtmlParser(html, url).JsonLd()` against finding the blocks with AngleSharp 1.10.0
+(`QuerySelectorAll("script[type='application/ld+json']")`), HtmlAgilityPack 1.13.1 (`SelectNodes`) or a regular
+expression over the raw HTML, each parsing them with System.Text.Json (trimmed, CDATA taken off, `RootElement.Clone()`).
+The others do less: no repairs of broken JSON, no items out of `"@graph"`. The setup checks that all read the same
+blocks without errors. The pages are saved in `benchmarks/local` as `jsonld-*.html` (third-party content, not in the
+repository): a product page of Nike, the BBC News front page, and test pages of Mozilla Readability with JSON-LD.
+
+```
+dotnet run -c Release --project benchmarks/z3l.FastHtmlParser.Benchmarks -- --filter '*JsonLdBenchmarks*'
+```
+
+BenchmarkDotNet 0.15.8, .NET 10.0.16, AMD Ryzen 7 3800X 3.90 GHz, Windows 10.
+
+| Page | z3l.FastHtmlParser | AngleSharp + STJ | HtmlAgilityPack + STJ | Regex + STJ |
+|---|---:|---:|---:|---:|
+| BBC News, 384 KB, 1 block | **247 μs**, 65 KB | 5,214 μs (21x), 2,979 KB | 3,055 μs (12x), 2,576 KB | 54 μs (0.22x), 4 KB |
+| Engadget, 350 KB, 2 blocks | **257 μs**, 86 KB | 5,321 μs (21x), 3,113 KB | 3,322 μs (13x), 2,937 KB | 70 μs (0.27x), 79 KB |
+| The Guardian, 1.1 MB, 2 blocks | **359 μs**, 49 KB | 9,185 μs (26x), 9,735 KB | 4,650 μs (13x), 1,871 KB | 53 μs (0.15x), 10 KB |
+| Nike product page, 816 KB, 1 block | **417 μs**, 127 KB | 9,465 μs (23x), 5,469 KB | 6,008 μs (14x), 4,303 KB | 89 μs (0.21x), 67 KB |
+| New York Times, 945 KB, 2 blocks | **269 μs**, 51 KB | 7,198 μs (27x), 5,157 KB | 4,005 μs (15x), 1,749 KB | 56 μs (0.21x), 52 KB |
+| schema-org-context-object, 460 KB, 4 blocks | **197 μs**, 58 KB | 4,963 μs (25x), 3,003 KB | 2,398 μs (12x), 1,807 KB | 65 μs (0.33x), 134 KB |
+| The Verge, 213 KB, 1 block | **92 μs**, 28 KB | 2,418 μs (26x), 1,495 KB | 1,247 μs (14x), 940 KB | 37 μs (0.40x), 54 KB |
+| Wikipedia, 1.0 MB, 1 block | **1,196 μs**, 341 KB | 32,879 μs (27x), 11,635 KB | 59,760 μs (50x), 15,434 KB | 230 μs (0.19x), 8 KB |
+| Wikipedia (JSON-LD), 176 KB, 1 block | **247 μs**, 77 KB | 4,511 μs (18x), 2,260 KB | 3,105 μs (13x), 3,024 KB | 31 μs (0.13x), 3 KB |
+
+The regular expression does not parse the page, so it is faster; it also takes blocks out of HTML comments and misses
+those with the attribute unquoted.
+
 ## Sanitize HTML
 
 From the HTML string to the safe HTML string, with the default options of both: `new HtmlParser(html).Sanitize()`
