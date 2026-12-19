@@ -268,7 +268,7 @@ static class Features
         ["image"] = article.Image,
         ["language"] = article.Language,
         ["content"] = article.Content,
-        ["textContent"] = article.TextContent.Replace(Environment.NewLine, "\n"),
+        ["textContent"] = article.TextContent,
         // Markdown is not written: it is the Markdown of Content with the page URL, which the Markdown data covers
         // in UTF-16 code units, as .NET counts: a port that counts otherwise compares the text instead
         ["length"] = article.Length,

@@ -113,6 +113,7 @@ internal static class JsonLdReader
 
     private static bool TryRead(ReadOnlySpan<char> text, List<JsonElement> values, out string? error)
     {
+        if (ReplaceLoneSurrogateEscapes(text) is { } replaced) text = replaced;
         byte[] buffer = ArrayPool<byte>.Shared.Rent(Encoding.UTF8.GetMaxByteCount(text.Length));
         try
         {
@@ -134,6 +135,56 @@ internal static class JsonLdReader
         {
             ArrayPool<byte>.Shared.Return(buffer);
         }
+    }
+
+    /// <summary>
+    /// The text with every <c>\uD800</c>–<c>\uDFFF</c> escape that is not one half of a pair written as <c>�</c>.
+    /// System.Text.Json reads such an escape but then throws on every string that has it; the replacement has the
+    /// same length, so the positions in an error message do not move. Null when there is none.
+    /// </summary>
+    internal static string? ReplaceLoneSurrogateEscapes(ReadOnlySpan<char> text)
+    {
+        char[]? result = null;
+        int i = text.IndexOf('\\');
+        if (i < 0) return null;
+        while (i < text.Length - 1)
+        {
+            if (text[i] != '\\') { i++; continue; }
+            if (text[i + 1] != 'u') { i += 2; continue; } // \\, \" and the like: the next char is not an escape of its own
+            int unit = Hex4(text, i + 2);
+            if (unit < 0xD800 || unit > 0xDFFF) { i += 2; continue; }
+            if (unit <= 0xDBFF && i + 11 < text.Length && text[i + 6] == '\\' && text[i + 7] == 'u'
+                && Hex4(text, i + 8) is >= 0xDC00 and <= 0xDFFF)
+            {
+                i += 12; // a pair
+                continue;
+            }
+            result ??= text.ToArray();
+            "\\uFFFD".AsSpan().CopyTo(result.AsSpan(i));
+            i += 6;
+        }
+        return result == null ? null : new string(result);
+
+        static int Hex4(ReadOnlySpan<char> s, int start)
+        {
+            if (start + 4 > s.Length) return -1;
+            int value = 0;
+            for (int k = start; k < start + 4; k++)
+            {
+                int digit = HexDigit(s[k]);
+                if (digit < 0) return -1;
+                value = value * 16 + digit;
+            }
+            return value;
+        }
+
+        static int HexDigit(char c) => c switch
+        {
+            >= '0' and <= '9' => c - '0',
+            >= 'a' and <= 'f' => c - 'a' + 10,
+            >= 'A' and <= 'F' => c - 'A' + 10,
+            _ => -1,
+        };
     }
 
     /// <summary>

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `ReadableArticle.TextContent` joins its lines with `"\n"` on every OS, as Mozilla's Readability does; on Windows it
+  had `"\r\n"`, so `Length` counted each line break twice and was not the same as on Linux and macOS.
+  `HtmlText.ToTextWithLineBreaks()` keeps `Environment.NewLine`.
+- `JsonLd()` no longer throws `InvalidOperationException` on a string with an escaped lone surrogate (`"\ud800"`):
+  every `\uD800`–`\uDFFF` escape that is not half of a pair is read as U+FFFD, in `Value`, the getters, `Id`,
+  `Types` and `Article()`'s metadata.
+
 ## 1.9.2 (2026-12-18)
 
 ### Changed

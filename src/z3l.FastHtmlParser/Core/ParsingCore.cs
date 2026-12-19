@@ -1009,13 +1009,15 @@ internal static class ParsingCore
     /// </list>
     /// Tag names are case-insensitive and may have attributes or a trailing '/'. Lines are joined with <see cref="Environment.NewLine"/>.
     /// </summary>
-    internal static string? ClearTagsLineBreaks(string? value)
+    internal static string? ClearTagsLineBreaks(string? value, string? newLine = null)
     {
-        return string.IsNullOrEmpty(value) ? null : ClearTagsLineBreaks(value.AsSpan());
+        return string.IsNullOrEmpty(value) ? null : ClearTagsLineBreaks(value.AsSpan(), newLine);
     }
 
-    /// <inheritdoc cref="ClearTagsLineBreaks(string?)"/>
-    internal static string? ClearTagsLineBreaks(ReadOnlySpan<char> value)
+    /// <inheritdoc cref="ClearTagsLineBreaks(string?, string?)"/>
+    /// <param name="value">The HTML.</param>
+    /// <param name="newLine">What joins the lines; null for <see cref="Environment.NewLine"/>.</param>
+    internal static string? ClearTagsLineBreaks(ReadOnlySpan<char> value, string? newLine = null)
     {
         if (value.IsEmpty) return null;
 
@@ -1024,7 +1026,7 @@ internal static class ParsingCore
         char[] buffer = ArrayPool<char>.Shared.Rent(value.Length * 2);
         try
         {
-            var writer = new LineBreakWriter(buffer, Environment.NewLine);
+            var writer = new LineBreakWriter(buffer, newLine ?? Environment.NewLine);
             Span<char> decoded = stackalloc char[2];
             int i = 0;
 
