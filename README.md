@@ -493,8 +493,9 @@ The same parser is available in 10 languages (11 packages: Python has two):
 | C++ (C++20) | CMake `FetchContent` | [romanti3172/fasthtmlparser-cpp](https://github.com/romanti3172/fasthtmlparser-cpp) |
 | C (C99, one header) | CMake `FetchContent` | [romanti3172/fasthtmlparser-c](https://github.com/romanti3172/fasthtmlparser-c) |
 
-The ports have the parser, XPath 1.0 and CSS selectors with the same API in the naming of each language;
-`Markdown()`, `Article()`, `Sanitize()`, `JsonLd()` and forms are in the .NET package only for now.
+The ports have the parser, XPath 1.0, CSS selectors, forms, `Markdown()`, `Sanitize()` and `JsonLd()` with the same
+API in the naming of each language, and `Article()` in all but C and C++; since 1.10.0 every port gives the same
+results as .NET on the same conformance data.
 Install commands and first steps for each: https://fasthtmlparser.com/docs#languages
 
 ## License
