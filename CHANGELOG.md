@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 (2026-12-19)
+
+The ports in Go, Rust, Java, JavaScript / TypeScript, Python (pure), PHP, Ruby, C and C++ catch up with this
+version and are released as 1.10.0 too: forms and `Attributes()`, Markdown, `Sanitize()` and `JsonLd()` in all of
+them, `Article()` in all but C and C++, each identical to .NET on the data of `tools/conformance` (613 pages, and the
+130 test pages of Mozilla Readability for articles).
+
+### Added
+
+- `tools/conformance`: the canonical dump of the .NET results (tags, queries, attributes, forms, Markdown, Sanitize,
+  JSON-LD, articles) that every port is checked against.
 
 ### Fixed
 
