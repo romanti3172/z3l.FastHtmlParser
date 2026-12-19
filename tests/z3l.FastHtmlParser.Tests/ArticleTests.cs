@@ -65,6 +65,17 @@ public sealed partial class ArticleTests
     }
 
     [TestMethod]
+    public void TheText_HasTheSameLineBreaks_OnEveryOS()
+    {
+        var article = new HtmlParser(Page("<title>Foxes and dogs</title>", NewsBody), "https://news.example.com/2026/11/foxes").Article();
+
+        Assert.IsNotNull(article);
+        StringAssert.Contains(article.TextContent, "\n");
+        Assert.IsFalse(article.TextContent.Contains('\r'), "a \\r in the text");
+        Assert.AreEqual(article.TextContent.Length, article.Length);
+    }
+
+    [TestMethod]
     public void Metadata_FromJsonLd_ComesFirst()
     {
         const string jsonLd =

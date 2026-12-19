@@ -1,3 +1,5 @@
+using z3l.FastHtmlParser.Core;
+
 namespace z3l.FastHtmlParser;
 
 /// <summary>
@@ -60,12 +62,15 @@ public sealed class ReadableArticle
     /// </summary>
     public string Content { get; }
 
-    /// <summary>The text of the article, with its paragraphs and lines.</summary>
-    public string TextContent => _text ??= HtmlText.ToTextWithLineBreaks(Content) ?? string.Empty;
+    /// <summary>
+    /// The text of the article, with its paragraphs and lines. Lines are joined with "\n" on every OS, as in Mozilla's
+    /// Readability, so <see cref="Length"/> is the same everywhere.
+    /// </summary>
+    public string TextContent => _text ??= ParsingCore.ClearTagsLineBreaks(Content, "\n") ?? string.Empty;
 
     /// <summary>The article as Markdown: headings, lists, links, images, tables, code blocks and quotes.</summary>
     public string Markdown => _markdown ??= new HtmlParser(Content, _pageUrl).Markdown();
 
-    /// <summary>The length of <see cref="TextContent"/>.</summary>
+    /// <summary>The length of <see cref="TextContent"/> in chars (UTF-16 code units).</summary>
     public int Length => TextContent.Length;
 }

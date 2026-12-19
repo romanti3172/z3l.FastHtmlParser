@@ -18,6 +18,41 @@ public sealed class JsonLdTests
     // ----- what the shops write -----
 
     [TestMethod]
+    public void LoneSurrogateEscapes_AreReplacementChars_NotExceptions()
+    {
+        const string block = """{"@type":"Product","@id":"#p\ud800","name":"a\ud800b\uDC00c","emoji":"\ud83d\ude00","text":"\\ud800","x\ud800":"\ud800","brand":{"@type":"Brand","name":"\udbff"}}""";
+        var data = Read(Page(block));
+
+        Assert.AreEqual(0, data.Errors.Count);
+        var product = data.Items.Single();
+        Assert.AreEqual("a\uFFFDb\uFFFDc", product.GetString("name"));
+        Assert.AreEqual("\U0001F600", product.GetString("emoji"));   // a pair stays a pair
+        Assert.AreEqual("\\ud800", product.GetString("text"));      // an escaped backslash: no escape at all
+        Assert.AreEqual("\uFFFD", product.GetString("x\uFFFD"));
+        Assert.AreEqual("#p\uFFFD", product.Id);
+        Assert.AreEqual("\uFFFD", product.GetItem("brand")!.GetString("name"));
+        Assert.AreEqual("a\uFFFDb\uFFFDc", product.Value.GetProperty("name").GetString());
+        Assert.IsTrue(product.Value.EnumerateObject().Any(p => p.Name == "x\uFFFD"));
+
+        var article = new HtmlParser("<html><head><title>T</title>" + "<script type=\"application/ld+json\">" +
+            """{"@type":"NewsArticle","headline":"H\ud800","author":{"@type":"Person","name":"J\udc00"}}""" + "</script></head><body><p>"
+            + string.Concat(Enumerable.Repeat("Some words of the story. ", 40)) + "</p></body></html>").Article();
+        Assert.IsNotNull(article);
+        Assert.AreEqual("J\uFFFD", article.Byline);
+    }
+
+    [TestMethod]
+    [DataRow("""{"a":"\ud800"}""", """{"a":"\uFFFD"}""")]
+    [DataRow("""{"a":"\ud800\ud800\udc00"}""", """{"a":"\uFFFD\ud800\udc00"}""")]
+    [DataRow("""{"a":"\\\ud800"}""", """{"a":"\\\uFFFD"}""")]
+    [DataRow("""{"a":"\ud80"}""", null)]
+    [DataRow("""{"a":"\ud83d\ude00"}""", null)]
+    public void ReplaceLoneSurrogateEscapes(string text, string? expected)
+    {
+        Assert.AreEqual(expected, z3l.FastHtmlParser.Core.JsonLd.JsonLdReader.ReplaceLoneSurrogateEscapes(text));
+    }
+
+    [TestMethod]
     public void Product_WithAnOffer()
     {
         var data = Read(Page("""{"@context":"https://schema.org","@type":"Product","name":"X","offers":{"@type":"Offer","price":"21699","priceCurrency":"RUB"}}"""));
