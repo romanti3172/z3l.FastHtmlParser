@@ -2,7 +2,7 @@
 
 Fast, low-allocation HTML / XML parser for scraping and data extraction on .NET 9, .NET 10 and .NET 11.
 
-**Website:** https://fasthtmlparser.com (try it on any page) · **NuGet:** https://www.nuget.org/packages/z3l.FastHtmlParser
+**[fasthtmlparser.com](https://fasthtmlparser.com)** · [Documentation](https://fasthtmlparser.com/docs) · [Guides](https://fasthtmlparser.com/guides) · [NuGet](https://www.nuget.org/packages/z3l.FastHtmlParser) · [Benchmarks](#tests-and-benchmarks) · [License](#license)
 
 - **Fast parsing.** About 10x faster than HtmlAgilityPack and AngleSharp on typical pages,
   up to 30x on large ones, with 12–23x less memory (see the benchmarks); a 50 KB page parses in
@@ -59,6 +59,16 @@ foreach (var a in doc.Find(HtmlTag.Div, cls: "gallery").FindAll(HtmlTag.A))
     Console.WriteLine(a.AttributeHref());
 }
 ```
+
+## Documentation
+
+- [Documentation](https://fasthtmlparser.com/docs) and [guides](https://fasthtmlparser.com/guides):
+  [moving from AngleSharp or HtmlAgilityPack](https://fasthtmlparser.com/guides/anglesharp-to-fasthtmlparser),
+  article extraction, JSON-LD, a complete crawler.
+- Try it without installing: [the tag tree, CSS and XPath of any page](https://fasthtmlparser.com/#try),
+  [a page as Markdown for RAG](https://fasthtmlparser.com/html-to-markdown-for-rag).
+- To load the pages as well, with a queue, retries, proxies and Playwright: [z3l.Scraper](https://scraper.fasthtmlparser.com/),
+  a crawler built on this parser.
 
 ## Finding tags
 
@@ -500,10 +510,11 @@ Install commands and first steps for each: https://fasthtmlparser.com/docs#langu
 
 ## License
 
-Free for individuals and for companies with **fewer than 100** people and annual revenue under
-about **USD 1 million**, including commercial use: the
-[PolyForm Small Business License 1.0.0](https://polyformproject.org/licenses/small-business/1.0.0)
-(SPDX `PolyForm-Small-Business-1.0.0`) with extra permissions for individuals, see [LICENSE.md](LICENSE.md).
-Larger companies need a [commercial license](COMMERCIAL-LICENSE.md): a **one-time payment of USD 1,000**
-per organization, perpetual, all versions, every z3l library (z3l.Scraper included).
-Paid by invoice through Payoneer, bank transfer or card: see [pricing](https://fasthtmlparser.com/#pricing).
+**Source-available.** Free for individuals and for companies with fewer than 100 people and under about USD 1 million
+annual revenue, commercial use included. Larger organizations pay once: USD 1,000 for every z3l library, all versions
+([commercial license](COMMERCIAL-LICENSE.md),
+[pricing](https://fasthtmlparser.com/#pricing)).
+
+The free part is the [PolyForm Small Business License 1.0.0](https://polyformproject.org/licenses/small-business/1.0.0)
+(SPDX `PolyForm-Small-Business-1.0.0`) with additional permissions: see [LICENSE.md](LICENSE.md). It is not an
+OSI open-source license.

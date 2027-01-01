@@ -83,7 +83,7 @@ and list items as the page itself.
 Free for individuals and for companies with **fewer than 100** people and annual revenue under
 about **USD 1 million**, including commercial use: the
 [PolyForm Small Business License 1.0.0](https://polyformproject.org/licenses/small-business/1.0.0)
-(SPDX `PolyForm-Small-Business-1.0.0`) with extra permissions for individuals, see [LICENSE.md](https://github.com/romanti3172/z3l.FastHtmlParser/blob/main/LICENSE.md).
+(SPDX `PolyForm-Small-Business-1.0.0`) with additional permissions, see [LICENSE.md](https://github.com/romanti3172/z3l.FastHtmlParser/blob/main/LICENSE.md).
 Larger companies need a [commercial license](https://github.com/romanti3172/z3l.FastHtmlParser/blob/main/COMMERCIAL-LICENSE.md): a **one-time payment of USD 1,000**
 per organization, perpetual, all versions, every z3l library (z3l.Scraper included).
 Paid by invoice through Payoneer, bank transfer or card: see [pricing](https://fasthtmlparser.com/#pricing).
