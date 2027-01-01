@@ -16,7 +16,7 @@ organization that uses the Software needs this Commercial License.
 
 1. A worldwide, perpetual, non-exclusive, non-transferable license for the Licensee and all its
    Affiliates to use, copy and modify the Software and to distribute it as part of their own
-   applications and services, including commercial ones, without the size and revenue limits of
+   products and services, including commercial ones, without the size and revenue limits of
    the PolyForm terms.
 2. All current and future versions of the Software, any number of developers, applications,
    servers and deployments.
@@ -25,15 +25,18 @@ organization that uses the Software needs this Commercial License.
    Licensor publishes, now or in the future.
 4. Priority email support at romanti3172@gmail.com.
 
-End users of the Licensee's applications and services need no license of their own.
+Users of the Licensee's products and services need no license of their own (section 3.2).
 
 ## 3. Conditions
 
 1. The copyright notice and the license text must be kept in all copies or substantial portions
    of the Software's source code.
-2. The Licensee may not sell, sublicense or redistribute the Software on its own, or as part of a
-   library, SDK or component whose main purpose is HTML/XML parsing, so that it competes with the
-   Software.
+2. The Licensee may include the Software in any product it develops, developer tools included, and
+   may charge for it. Users of that product need no license of their own. The product must add
+   substantial functionality of its own: it may not be the Software itself under another name, or a
+   wrapper whose main purpose is to give others the functions of the Software.
+3. The Licensee may not sell or sublicense the Software on its own.
+4. In this section the Software means every z3l library this license covers (section 2.3).
 
 ## 4. Price and payment
 
